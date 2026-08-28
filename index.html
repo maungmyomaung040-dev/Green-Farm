@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Green Farm</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(180deg, #AEE0F5 0%, #BFEFD6 100%);
+    display: flex;
+    justify-content: center;
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 10px 120px;
+    gap: 9px;
+  }
+  .card {
+    background: #FBF3E3;
+    border-radius: 16px;
+    padding: 11px 14px;
+  }
+  .page { display: flex; flex-direction: column; gap: 9px; }
+  .hidden { display: none !important; }
+
+  /* ===== Shared Header (Farm style) ===== */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: #E8A33D;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .header-title { font-size: 16px; font-weight: 800; color: #2B2B2B; }
+  .header-sub { font-size: 11px; color: #8A8577; margin-top: 1px; }
+  .gear {
+    width: 36px; height: 36px; border-radius: 11px;
+    background: #F3E4D0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #3A6EA5; flex-shrink: 0;
+    border: none; cursor: pointer; font-family: inherit;
+  }
+  .gear:active { filter: brightness(0.95); }
+
+  /* ===== Compact header (Store style) ===== */
+  .header-compact {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .header-compact .avatar { width: 38px; height: 38px; font-size: 19px; }
+  .header-compact .header-title { font-size: 13px; }
+  .header-compact .header-sub { font-size: 9px; }
+  .mini-pill {
+    background: #F6EDD8;
+    border-radius: 12px;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .mini-pill .pill-icon { font-size: 13px; }
+  .mini-pill .pill-value { font-size: 12px; font-weight: 800; color: #2B2B2B; line-height: 1.1; }
+  .mini-pill .pill-label { font-size: 8px; color: #8A8577; }
+  .header-compact .gear { width: 32px; height: 32px; font-size: 14px; margin-left: auto; flex-shrink: 0; }
+
+  /* ===== Stats row ===== */
+  .stats-row { display: flex; gap: 9px; }
+  .stat-card {
+    flex: 1; background: #FBF3E3; border-radius: 14px;
+    padding: 10px 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .stat-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+  }
+  .stat-icon.milk { background: #3B9AE1; }
+  .stat-icon.coin { background: #F2C230; }
+  .stat-value { font-size: 15px; font-weight: 800; color: #2B2B2B; line-height: 1.1; }
+  .stat-label { font-size: 10px; color: #8A8577; }
+
+  /* ===== Daily bonus ===== */
+  .bonus-card {
+    background: #D3EFCB; border-radius: 16px; padding: 11px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .bonus-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bonus-emoji { font-size: 20px; flex-shrink: 0; }
+  .bonus-title { font-size: 13px; font-weight: 800; color: #2E7D32; }
+  .bonus-sub { font-size: 9.5px; color: #6B8E6B; line-height: 1.2; margin-top: 1px; }
+  .bonus-timer {
+    background: #B7AF9E; color: #fff; font-weight: 700; font-size: 12px;
+    padding: 8px 11px; border-radius: 18px; white-space: nowrap; border: none;
+    flex-shrink: 0; cursor: default;
+  }
+  .bonus-timer.ready { background: #4CAF50; cursor: pointer; }
+  .bonus-timer.ready:active { transform: scale(0.96); }
+
+  /* ===== Production card ===== */
+  .prod-label { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: #A79E8C; text-transform: uppercase; }
+  .prod-row { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
+  .prod-icon { font-size: 16px; }
+  .prod-value { font-size: 20px; font-weight: 800; color: #2B2B2B; }
+  .prod-unit { font-size: 13px; font-weight: 700; color: #3B7DD8; }
+  .divider { height: 1px; background: #E7DCC5; margin: 9px 0; }
+  .level-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .level-badge {
+    width: 22px; height: 22px; border-radius: 6px; background: #4CAF50; color: #fff;
+    font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .level-text { font-size: 14px; font-weight: 700; color: #2B2B2B; }
+
+  /* ===== Bottom split cards (Farm page) ===== */
+  .split-row { display: flex; gap: 9px; }
+  .mining-card {
+    flex: 1; background: #FBF3E3; border-radius: 16px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .timer-box {
+    background: #F4E7C9; border: 1.5px solid #E6D4A8; border-radius: 11px;
+    padding: 9px 6px; text-align: center;
+  }
+  .timer-value { font-size: 16px; font-weight: 800; color: #2B2B2B; }
+  .timer-caption { font-size: 10px; color: #9A9382; margin-top: 1px; }
+  .mining-btn {
+    background: #B7AF9E; color: #fff; font-weight: 700; font-size: 11.5px;
+    border-radius: 11px; padding: 10px; text-align: center;
+    box-shadow: 0 3px 0 #948C7C; border: none; width: 100%; cursor: default;
+  }
+  .mining-btn.ready { background: #4CAF50; box-shadow: 0 3px 0 #3a8c3e; cursor: pointer; }
+  .mining-btn.ready:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a8c3e; }
+
+  .upgrade-card { flex: 1; background: #FBF3E3; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+  .upgrade-header {
+    background: #4CAF50; color: #fff; font-weight: 800; font-size: 11px; letter-spacing: 0.5px;
+    padding: 8px 12px; display: flex; align-items: center; justify-content: space-between;
+    border: none; width: 100%; cursor: pointer;
+  }
+  .upgrade-header:active { filter: brightness(0.95); }
+  .upgrade-header.maxed { background: #A7A297; cursor: default; }
+  .upgrade-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 6px; text-align: center; }
+  .upgrade-icon { font-size: 25px; }
+  .upgrade-name { font-size: 13px; font-weight: 800; color: #2B2B2B; margin-top: 3px; }
+  .upgrade-level { font-size: 11px; font-weight: 700; color: #4CAF50; margin-top: 1px; }
+  .upgrade-cost { font-size: 9.5px; font-weight: 600; color: #A79E8C; margin-top: 2px; }
+  .flash-msg { font-size: 9.5px; font-weight: 700; color: #E24C4C; margin-top: 2px; height: 13px; }
+
+  /* ===== Store banner ===== */
+  .store-banner {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    height: 140px;
+    background: linear-gradient(180deg, #8FD3F4 0%, #A7E8C4 55%, #7BC97F 55%, #6BB86F 100%);
+  }
+  .store-banner .cloud {
+    position: absolute; background: rgba(255,255,255,0.85); border-radius: 50px;
+  }
+  .store-banner .fence {
+    position: absolute; bottom: 28px; left: 0; right: 0; height: 20px;
+    background-image: repeating-linear-gradient(90deg, #C69255 0 6px, transparent 6px 22px);
+    opacity: 0.55;
+  }
+  .store-banner .tree { position: absolute; font-size: 26px; }
+  .store-banner .house {
+    position: absolute; right: 10px; bottom: 20px; font-size: 54px;
+    filter: drop-shadow(0 5px 5px rgba(0,0,0,0.15));
+  }
+  .store-banner .badge {
+    position: absolute; top: 12px; left: 12px;
+    display: flex; align-items: center; gap: 8px;
+    max-width: 230px;
+  }
+  .badge-icon {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #2E9E4F; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+  }
+  .badge-title { font-size: 15px; font-weight: 800; color: #2E7D32; text-shadow: 0 1px 2px rgba(255,255,255,0.4); }
+  .badge-sub { font-size: 10px; font-weight: 600; color: #3d5c3d; margin-top: 2px; line-height: 1.25; }
+
+  /* ===== Compact banner (title + subtitle only, no illustration) ===== */
+  .mini-banner { display: flex; align-items: center; gap: 12px; }
+  .mini-banner-icon {
+    width: 42px; height: 42px; border-radius: 50%; background: #4CAF50; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0;
+  }
+  .mini-banner-title { font-size: 15.5px; font-weight: 800; color: #2E7D32; }
+  .mini-banner-sub { font-size: 11px; color: #8A8577; margin-top: 2px; line-height: 1.3; }
+
+  /* ===== Friends page ===== */
+  .invite-card { text-align: center; padding: 20px 16px 16px; }
+  .invite-gift-wrap { position: relative; display: inline-block; margin-bottom: 10px; }
+  .invite-gift-circle {
+    width: 70px; height: 70px; border-radius: 50%; background: #FBEBC6;
+    display: flex; align-items: center; justify-content: center; font-size: 32px;
+    margin: 0 auto;
+  }
+  .invite-sparkle { position: absolute; font-size: 14px; color: #F2B93B; }
+  .invite-title { font-size: 17px; font-weight: 800; color: #2E7D32; letter-spacing: 0.3px; margin-top: 4px; }
+  .invite-link-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 14px;
+    background: #FFFDF7; border: 1.5px solid #E7DCC5; border-radius: 13px;
+    padding: 12px 10px 12px 14px; text-align: left;
+  }
+  .invite-link-text {
+    flex: 1; min-width: 0; font-size: 11.5px; color: #5C5648;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .copy-btn {
+    width: 34px; height: 34px; border-radius: 9px; background: #E3F3DC; border: none;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; color: #2E7D32;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .copy-btn:active { filter: brightness(0.95); }
+  .invite-dashed { border-top: 1.5px dashed #E0D6BE; margin: 14px 0; }
+  .invited-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 800; color: #2E7D32; text-transform: uppercase;
+  }
+  #invitedCount { font-size: 19px; }
+  .share-btn {
+    margin-top: 12px; width: 100%; border: none; border-radius: 20px;
+    padding: 13px; font-size: 13.5px; font-weight: 800; color: #fff; letter-spacing: 0.3px;
+    cursor: pointer; text-transform: uppercase;
+    background: linear-gradient(180deg, #58C15E 0%, #3E9E44 100%);
+    box-shadow: 0 4px 0 #2E7D32;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .share-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2E7D32; }
+  .reward-box {
+    margin-top: 14px; background: #FBF0DA; border-radius: 13px; padding: 14px 16px; text-align: left;
+  }
+  .reward-title { font-size: 11px; font-weight: 800; color: #2E7D32; text-transform: uppercase; }
+  .reward-line { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #4a3f27; margin-top: 8px; }
+  .reward-line span.ico { font-size: 15px; }
+
+  /* ===== Tasks page ===== */
+  .task-list-card { padding: 8px; }
+  .task-row {
+    display: flex; align-items: center; gap: 12px;
+    background: #FBF3E3; border: 1px solid #EFE4C6; border-radius: 14px;
+    padding: 12px; margin: 6px;
+  }
+  .task-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 19px;
+    flex-shrink: 0; background: #E3F3DC;
+  }
+  .task-icon.telegram { background: #DCEEFB; }
+  .task-icon.group { background: #E3F3DC; }
+  .task-info { flex: 1; min-width: 0; }
+  .task-title { font-size: 14px; font-weight: 800; color: #2B2B2B; }
+  .task-sub { font-size: 10.5px; color: #9A9382; margin-top: 1px; }
+  .task-reward { font-size: 10.5px; font-weight: 800; color: #2E7D32; margin-top: 3px; }
+  .task-btn {
+    background: linear-gradient(180deg, #58C15E 0%, #3E9E44 100%); color: #fff;
+    font-weight: 800; font-size: 12px; text-decoration: none; border: none; font-family: inherit;
+    border-radius: 12px; padding: 10px 16px; flex-shrink: 0;
+    box-shadow: 0 3px 0 #2E7D32; text-align: center; cursor: pointer;
+  }
+  .task-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2E7D32; }
+  .task-btn.claimed {
+    background: #D9D2C0; color: #8A8577; box-shadow: 0 3px 0 #B3AB98; cursor: default;
+  }
+  .task-btn.claimed:active { transform: none; box-shadow: 0 3px 0 #B3AB98; }
+
+  /* ===== Settings / Language modal ===== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(20,30,20,0.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 50; padding: 20px;
+  }
+  .modal-box {
+    background: #FBF3E3; border-radius: 18px; padding: 20px;
+    width: 100%; max-width: 340px;
+  }
+  .modal-title { font-size: 16px; font-weight: 800; color: #2B2B2B; text-align: center; }
+  .modal-label { font-size: 11px; font-weight: 700; color: #A79E8C; text-transform: uppercase; margin: 14px 0 8px; }
+  .lang-option {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: #FFFDF7; border: 1.5px solid #E7DCC5; border-radius: 12px;
+    padding: 12px 14px; font-size: 13.5px; font-weight: 700; color: #2B2B2B;
+    cursor: pointer; margin-bottom: 8px;
+  }
+  .lang-option .lang-check { color: #4CAF50; opacity: 0; }
+  .lang-option.active { border-color: #4CAF50; background: #E7F5E4; }
+  .lang-option.active .lang-check { opacity: 1; }
+  .modal-close-btn {
+    width: 100%; margin-top: 6px; border: none; border-radius: 14px;
+    padding: 12px; font-size: 13px; font-weight: 800; color: #6B5A3A;
+    background: #F0E4C8; cursor: pointer;
+  }
+  .modal-close-btn:active { filter: brightness(0.96); }
+
+  /* ===== Exchange card ===== */
+  .exchange-head { display: flex; align-items: center; gap: 10px; }
+  .exchange-icon {
+    width: 38px; height: 38px; border-radius: 50%; background: #E3F3DC;
+    display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
+  }
+  .exchange-title { font-size: 14.5px; font-weight: 800; color: #2B2B2B; }
+  .exchange-sub { font-size: 10.5px; color: #9A9382; margin-top: 1px; }
+
+  .input-row {
+    display: flex; align-items: center; gap: 7px;
+    background: #F4F0E6; border: 1.5px solid #E7DCC5; border-radius: 13px;
+    padding: 5px 5px 5px 12px; margin-top: 10px;
+  }
+  .input-row input {
+    flex: 1; border: none; background: transparent; outline: none;
+    font-size: 13.5px; color: #2B2B2B; min-width: 0;
+    -moz-appearance: textfield;
+  }
+  .input-row input::placeholder { color: #B3AB98; }
+  .input-row input::-webkit-outer-spin-button,
+  .input-row input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .all-btn {
+    background: #4CAF50; color: #fff; font-weight: 700; font-size: 11.5px;
+    border: none; border-radius: 9px; padding: 8px 13px; cursor: pointer; flex-shrink: 0;
+  }
+  .all-btn:active { filter: brightness(0.95); }
+
+  .rate-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #F3E4D0; border-radius: 14px; padding: 5px 10px;
+    font-size: 10.5px; font-weight: 700; color: #8A6D3A; margin-top: 9px;
+  }
+
+  .dashed-divider {
+    border-top: 1.5px dashed #E0D6BE; margin: 11px 0; position: relative;
+  }
+  .dashed-divider .coin-dot {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    background: #F6EDD8; width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 11px;
+  }
+
+  .receive-label { font-size: 11.5px; font-weight: 700; color: #2E7D32; display: flex; align-items: center; gap: 5px; }
+  .receive-box {
+    margin-top: 6px; background: #F6E9C4; border-radius: 13px; padding: 11px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .receive-value { font-size: 18px; font-weight: 800; color: #2B2B2B; }
+
+  .confirm-btn {
+    margin-top: 11px; width: 100%; border: none; border-radius: 20px;
+    padding: 12px; font-size: 13px; font-weight: 800; color: #fff; cursor: pointer;
+    background: linear-gradient(180deg, #58C15E 0%, #3E9E44 100%);
+    box-shadow: 0 4px 0 #2E7D32;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .confirm-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2E7D32; }
+  .confirm-btn:disabled { opacity: 0.55; cursor: default; }
+  .confirm-btn:disabled:active { transform: none; box-shadow: 0 4px 0 #2E7D32; }
+  .store-flash { text-align: center; font-size: 10.5px; font-weight: 700; margin-top: 6px; height: 14px; color: #2E7D32; }
+  .store-flash.error { color: #E24C4C; }
+
+  /* ===== Gift code card ===== */
+  .gift-card { background: #FBF0DA; border-radius: 16px; padding: 12px 14px; margin-bottom: 4px; }
+  .gift-head { display: flex; align-items: center; gap: 10px; }
+  .gift-icon {
+    width: 36px; height: 36px; border-radius: 50%; background: #F7DDA0;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+  }
+  .gift-title { font-size: 13.5px; font-weight: 800; color: #2B2B2B; }
+  .gift-sub { font-size: 10.5px; color: #9A8F70; margin-top: 1px; }
+  .gift-row { display: flex; gap: 8px; margin-top: 10px; }
+  .gift-row input {
+    flex: 1; min-width: 0; border: 1.5px solid #E9D9AE; background: #FFFDF7; border-radius: 11px;
+    padding: 10px 12px; font-size: 12.5px; outline: none; color: #2B2B2B;
+  }
+  .gift-row input::placeholder { color: #C4B693; }
+  .claim-btn {
+    background: linear-gradient(180deg, #F0A63E 0%, #DB8B22 100%); color: #fff;
+    font-weight: 800; font-size: 12.5px; border: none; border-radius: 11px;
+    padding: 0 14px; cursor: pointer; display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+  }
+  .claim-btn:active { filter: brightness(0.96); }
+
+  /* ===== Sell Milk / Wallet page ===== */
+  .field-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.4px; color: #6B5A3A; text-transform: uppercase; }
+  .note-text { font-size: 9.5px; color: #A79E8C; margin-top: 6px; line-height: 1.35; }
+  .receive-row {
+    margin-top: 12px; background: #F6E9C4; border-radius: 13px; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; font-weight: 800; color: #6B5A3A;
+  }
+  #gramValue { font-size: 16px; color: #2B2B2B; }
+  .sell-btn {
+    margin-top: 11px; width: 100%; border: none; border-radius: 20px;
+    padding: 13px; font-size: 13px; font-weight: 800; color: #fff; letter-spacing: 0.4px;
+    cursor: pointer; text-transform: uppercase;
+    background: linear-gradient(180deg, #58C15E 0%, #3E9E44 100%);
+    box-shadow: 0 4px 0 #2E7D32;
+  }
+  .sell-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2E7D32; }
+  .history-label { font-size: 11.5px; font-weight: 800; color: #6B5A3A; display: flex; align-items: center; gap: 6px; }
+  .history-box {
+    margin-top: 10px; border: 1.5px dashed #E0D2A8; border-radius: 13px;
+    padding: 14px; min-height: 44px;
+  }
+  .history-empty { text-align: center; font-size: 11.5px; color: #B3A87E; }
+  .history-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid #EFE4C6;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-item .hi-left { min-width: 0; }
+  .history-item .hi-gram { font-size: 12.5px; font-weight: 800; color: #2E7D32; }
+  .history-item .hi-sub { font-size: 9.5px; color: #A79E8C; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-item .hi-status {
+    font-size: 9.5px; font-weight: 700; color: #2E7D32; background: #E3F3DC;
+    padding: 3px 8px; border-radius: 10px; flex-shrink: 0;
+  }
+
+  /* ===== Bottom nav ===== */
+  .bottom-nav {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    width: calc(100% - 20px); max-width: 420px;
+    background: #FBF3E3; border-radius: 18px;
+    display: flex; justify-content: space-around; padding: 9px 4px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+    z-index: 10;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 10px; color: #9A9382; background: none; border: none; cursor: pointer;
+    padding: 3px 5px; border-radius: 9px;
+  }
+  .nav-item.active { color: #4CAF50; font-weight: 700; background: #E7F5E4; }
+  .nav-icon { font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ FARM PAGE ============ -->
+  <div class="page" id="page-farm">
+
+    <div class="card header">
+      <div class="header-left">
+        <div class="avatar">👨‍🌾</div>
+        <div>
+          <div class="header-title">Green Farm 🌱</div>
+          <div class="header-sub i18n" data-en="Grow &amp; Earn Together" data-my="ဖွံ့ဖြိုးပြီး အတူတကွရိတ်သိမ်းပါ">Grow &amp; Earn Together</div>
+        </div>
+      </div>
+      <button class="gear settings-btn">⚙️</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon milk">🥛</div>
+        <div>
+          <div class="stat-value farm-milk">10,000</div>
+          <div class="stat-label">Milk</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon coin">🪙</div>
+        <div>
+          <div class="stat-value farm-coin">0</div>
+          <div class="stat-label">Coins</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bonus-card">
+      <div class="bonus-left">
+        <div class="bonus-emoji">🎁</div>
+        <div>
+          <div class="bonus-title">Daily Bonus</div>
+          <div class="bonus-sub">Claim your daily bonus<br>and earn more!</div>
+        </div>
+      </div>
+      <button class="bonus-timer" id="bonusBtn">23:59:38</button>
+    </div>
+
+    <div class="card">
+      <div class="prod-label">Production / 3hr Cycle</div>
+      <div class="prod-row">
+        <div class="prod-icon">🥛</div>
+        <div class="prod-value" id="prodValue">50,000</div>
+        <div class="prod-unit">Milk</div>
+      </div>
+      <div class="divider"></div>
+      <div class="prod-label">Farm Level</div>
+      <div class="level-row">
+        <div class="level-badge" id="levelBadge">1</div>
+        <div class="level-text" id="levelText">LV 1</div>
+      </div>
+    </div>
+
+    <div class="split-row">
+      <div class="mining-card">
+        <div class="timer-box">
+          <div class="timer-value" id="miningTimer">02:59:32</div>
+          <div class="timer-caption">Until full</div>
+        </div>
+        <button class="mining-btn" id="miningBtn">Mining...</button>
+      </div>
+
+      <div class="upgrade-card">
+        <button class="upgrade-header" id="upgradeBtn">
+          <span>↗ UPGRADE</span>
+          <span>»</span>
+        </button>
+        <div class="upgrade-body">
+          <div class="upgrade-icon">🏠</div>
+          <div class="upgrade-name">Farm</div>
+          <div class="upgrade-level" id="upgradeLevel">Level 1</div>
+          <div class="upgrade-cost" id="upgradeCost">Cost 5,000 Coin</div>
+          <div class="flash-msg" id="flashMsg"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ STORE PAGE ============ -->
+  <div class="page hidden" id="page-store">
+
+    <div class="card header-compact">
+      <div class="avatar">👨‍🌾</div>
+      <div>
+        <div class="header-title">Green Farm 🌱</div>
+        <div class="header-sub i18n" data-en="Grow &amp; Earn Together" data-my="ဖွံ့ဖြိုးပြီး အတူတကွရိတ်သိမ်းပါ">Grow &amp; Earn Together</div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🥛</div>
+        <div>
+          <div class="pill-value store-milk">10,000</div>
+          <div class="pill-label">Milk</div>
+        </div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🪙</div>
+        <div>
+          <div class="pill-value store-coin">0</div>
+          <div class="pill-label">Coins</div>
+        </div>
+      </div>
+      <button class="gear settings-btn">⚙️</button>
+    </div>
+
+    <div class="card mini-banner">
+      <div class="mini-banner-icon">🛍️</div>
+      <div>
+        <div class="mini-banner-title">Store</div>
+        <div class="mini-banner-sub">Trade your milk and get valuable items!</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="exchange-head">
+        <div class="exchange-icon">🔄</div>
+        <div>
+          <div class="exchange-title">Exchange Milk to Coins</div>
+          <div class="exchange-sub">Convert your milk into coins.</div>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <span style="font-size:16px;">🥛</span>
+        <input type="number" min="0" step="1" id="exchangeInput" placeholder="Enter amount of milk...">
+        <button class="all-btn" id="allBtn">ALL</button>
+      </div>
+
+      <div class="rate-pill">ⓘ Rate: 125 Milk = 1 Coin</div>
+
+      <div class="dashed-divider"><div class="coin-dot">🪙</div></div>
+
+      <div class="receive-label">🪙 Coins you will receive</div>
+      <div class="receive-box">
+        <span style="font-size:20px;">🪙</span>
+        <span class="receive-value" id="receiveValue">0</span>
+      </div>
+
+      <button class="confirm-btn" id="confirmBtn">⇄ Confirm Exchange</button>
+      <div class="store-flash" id="storeFlash"></div>
+    </div>
+
+    <div class="gift-card">
+      <div class="gift-head">
+        <div class="gift-icon">🎁</div>
+        <div>
+          <div class="gift-title">Gift Code</div>
+          <div class="gift-sub">Redeem your gift code and claim rewards!</div>
+        </div>
+      </div>
+      <div class="gift-row">
+        <input type="text" id="giftInput" placeholder="Enter code...">
+        <button class="claim-btn" id="giftBtn">🎁 Claim</button>
+      </div>
+      <div class="store-flash" id="giftFlash"></div>
+    </div>
+
+  </div>
+
+  <!-- ============ SELL MILK / WALLET PAGE ============ -->
+  <div class="page hidden" id="page-wallet">
+
+    <div class="card header-compact">
+      <div class="avatar">👨‍🌾</div>
+      <div>
+        <div class="header-title">Green Farm 🌱</div>
+        <div class="header-sub i18n" data-en="Grow &amp; Earn Together" data-my="ဖွံ့ဖြိုးပြီး အတူတကွရိတ်သိမ်းပါ">Grow &amp; Earn Together</div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🥛</div>
+        <div>
+          <div class="pill-value wallet-milk">10,000</div>
+          <div class="pill-label">Milk</div>
+        </div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🪙</div>
+        <div>
+          <div class="pill-value wallet-coin">0</div>
+          <div class="pill-label">Coins</div>
+        </div>
+      </div>
+      <button class="gear settings-btn">⚙️</button>
+    </div>
+
+    <div class="card mini-banner">
+      <div class="mini-banner-icon">🚜</div>
+      <div>
+        <div class="mini-banner-title">Sell Milk (GRAM)</div>
+        <div class="mini-banner-sub">Convert your milk to GRAM and withdraw easily.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field-label">TON WALLET ADDRESS</div>
+      <div class="input-row" style="margin-top:8px;">
+        <span style="font-size:15px;">✉️</span>
+        <input type="text" id="tonAddressInput" placeholder="Enter TON wallet address (UQ...)">
+      </div>
+      <div class="note-text">* Supports GRAM on TON network (Tonkeeper, MyTonWallet, Telegram Wallet...)</div>
+
+      <div class="divider"></div>
+
+      <div class="field-label">AMOUNT OF MILK TO SELL</div>
+      <div class="input-row" style="margin-top:8px;">
+        <input type="number" min="0" step="1" id="sellInput" placeholder="0">
+        <button class="all-btn" id="sellAllBtn">ALL</button>
+      </div>
+      <div class="note-text">* Minimum: 100 Milk = 0.01 GRAM</div>
+
+      <div class="receive-row">
+        <span>YOU WILL RECEIVE:</span>
+        <span id="gramValue">0 GRAM</span>
+      </div>
+
+      <button class="sell-btn" id="sellBtn">CONFIRM SELL</button>
+      <div class="store-flash" id="sellFlash"></div>
+
+      <div class="divider"></div>
+
+      <div class="history-label">↺ SELLING HISTORY</div>
+      <div class="history-box" id="historyBox">
+        <div class="history-empty">No transactions yet.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ FRIENDS PAGE ============ -->
+  <div class="page hidden" id="page-friends">
+
+    <div class="card header-compact">
+      <div class="avatar">👨‍🌾</div>
+      <div>
+        <div class="header-title">Green Farm 🌱</div>
+        <div class="header-sub i18n" data-en="Grow &amp; Earn Together" data-my="ဖွံ့ဖြိုးပြီး အတူတကွရိတ်သိမ်းပါ">Grow &amp; Earn Together</div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🥛</div>
+        <div>
+          <div class="pill-value friends-milk">10,000</div>
+          <div class="pill-label">Milk</div>
+        </div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🪙</div>
+        <div>
+          <div class="pill-value friends-coin">0</div>
+          <div class="pill-label">Coins</div>
+        </div>
+      </div>
+      <button class="gear settings-btn">⚙️</button>
+    </div>
+
+    <div class="card mini-banner">
+      <div class="mini-banner-icon">👥</div>
+      <div>
+        <div class="mini-banner-title">Recruit Farmers</div>
+        <div class="mini-banner-sub">Invite friends and earn amazing rewards!</div>
+      </div>
+    </div>
+
+    <div class="card invite-card">
+      <div class="invite-gift-wrap">
+        <span class="invite-sparkle" style="left:-18px; top:6px;">✨</span>
+        <span class="invite-sparkle" style="left:-6px; top:38px; font-size:10px;">✨</span>
+        <span class="invite-sparkle" style="right:-18px; top:18px;">✨</span>
+        <div class="invite-gift-circle">🎁</div>
+      </div>
+      <div class="invite-title">SHARE INVITE LINK</div>
+
+      <div class="invite-link-row">
+        <div class="invite-link-text" id="inviteLinkText">https://t.me/GreenFarm_bot?start=...</div>
+        <button class="copy-btn" id="copyLinkBtn">⧉</button>
+      </div>
+      <div class="store-flash" id="inviteFlash"></div>
+
+      <div class="invite-dashed"></div>
+
+      <div class="invited-row">
+        <span>Invited:</span>
+        <span id="invitedCount">0</span>
+      </div>
+
+      <div class="reward-box">
+        <div class="reward-title">Reward for each invite:</div>
+        <div class="reward-line"><span class="ico">🥛</span> + 15,000 Milk</div>
+        <div class="reward-line"><span class="ico">🌾</span> + 500 Grass</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ TASKS PAGE ============ -->
+  <div class="page hidden" id="page-tasks">
+
+    <div class="card header-compact">
+      <div class="avatar">👨‍🌾</div>
+      <div>
+        <div class="header-title">Green Farm 🌱</div>
+        <div class="header-sub i18n" data-en="Grow &amp; Earn Together" data-my="ဖွံ့ဖြိုးပြီး အတူတကွရိတ်သိမ်းပါ">Grow &amp; Earn Together</div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🥛</div>
+        <div>
+          <div class="pill-value tasks-milk">10,000</div>
+          <div class="pill-label">Milk</div>
+        </div>
+      </div>
+      <div class="mini-pill">
+        <div class="pill-icon">🪙</div>
+        <div>
+          <div class="pill-value tasks-coin">0</div>
+          <div class="pill-label">Coins</div>
+        </div>
+      </div>
+      <button class="gear settings-btn">⚙️</button>
+    </div>
+
+    <div class="store-banner">
+      <div class="cloud" style="width:70px;height:24px;top:14px;left:70px;"></div>
+      <div class="cloud" style="width:50px;height:18px;top:26px;left:120px;"></div>
+      <div class="tree" style="right:18%; bottom:34px; font-size:24px;">🌳</div>
+      <div class="tree" style="right:6%; bottom:30px; font-size:20px;">🌳</div>
+      <div class="fence"></div>
+      <div class="house">🏚️</div>
+      <div class="badge">
+        <div class="badge-icon">📋</div>
+        <div>
+          <div class="badge-title">Tasks</div>
+          <div class="badge-sub">Complete tasks and earn rewards!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card task-list-card">
+      <div class="task-row" data-task="channel">
+        <div class="task-icon telegram">✈️</div>
+        <div class="task-info">
+          <div class="task-title">Join Channel</div>
+          <div class="task-sub">Join our Telegram channel</div>
+          <div class="task-reward">+5,000 Milk</div>
+        </div>
+        <button class="task-btn" data-url="https://t.me/greenfarmtoearn">Join Now</button>
+      </div>
+      <div class="task-row" data-task="group">
+        <div class="task-icon group">👥</div>
+        <div class="task-info">
+          <div class="task-title">Join Group</div>
+          <div class="task-sub">Join our Telegram group</div>
+          <div class="task-reward">+5,000 Milk</div>
+        </div>
+        <button class="task-btn" data-url="https://t.me/greenfarmchatt">Join Now</button>
+      </div>
+      <div class="task-row" data-task="payout">
+        <div class="task-icon telegram">✈️</div>
+        <div class="task-info">
+          <div class="task-title">Join Payout Channel</div>
+          <div class="task-sub">Join our Telegram payout channel</div>
+          <div class="task-reward">+5,000 Milk</div>
+        </div>
+        <button class="task-btn" data-url="https://t.me/greenfarmpayout">Join Now</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ NAV ============ -->
+  <div class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-page="farm">
+      <div class="nav-icon">🏠</div><div class="i18n" data-en="Farm" data-my="ခြံ">Farm</div>
+    </button>
+    <button class="nav-item" data-page="store">
+      <div class="nav-icon">🏪</div><div class="i18n" data-en="Store" data-my="ဆိုင်">Store</div>
+    </button>
+    <button class="nav-item" data-page="tasks">
+      <div class="nav-icon">📋</div><div class="i18n" data-en="Tasks" data-my="တာဝန်များ">Tasks</div>
+    </button>
+    <button class="nav-item" data-page="friends">
+      <div class="nav-icon">👥</div><div class="i18n" data-en="Friends" data-my="သူငယ်ချင်းများ">Friends</div>
+    </button>
+    <button class="nav-item" data-page="wallet">
+      <div class="nav-icon">🏦</div><div class="i18n" data-en="Sell Milk" data-my="နို့ရောင်းရန်">Sell Milk</div>
+    </button>
+  </div>
+
+  <!-- ============ SETTINGS / LANGUAGE MODAL ============ -->
+  <div class="modal-overlay hidden" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-title">⚙️ Settings</div>
+      <div class="modal-label">Language</div>
+      <button class="lang-option active" data-lang="en">
+        <span>🇬🇧 English</span><span class="lang-check">✓</span>
+      </button>
+      <button class="lang-option" data-lang="my">
+        <span>🇲🇲 မြန်မာ (Myanmar)</span><span class="lang-check">✓</span>
+      </button>
+      <button class="modal-close-btn" id="modalCloseBtn">Close</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ================= Shared State =================
+  let milk = 10000;
+  let coins = 0;
+  let level = 1;
+  const MAX_LEVEL = 5;
+  const UPGRADE_COST = 5000;
+  const EXCHANGE_RATE = 125; // 125 milk = 1 coin
+  const levelProduction = {1:50000, 2:60000, 3:70000, 4:80000, 5:90000};
+  const MINING_DURATION = 3*3600;
+  const BONUS_DURATION = 24*3600;
+
+  let miningSeconds = 2*3600 + 59*60 + 32;
+  let miningReady = false;
+  let bonusSeconds = 23*3600 + 59*60 + 38;
+  let bonusReady = false;
+
+  function fmt(n) { return Math.max(0, Math.floor(n)).toLocaleString('en-US'); }
+  function fmtTime(s) {
+    const h = String(Math.floor(s/3600)).padStart(2,'0');
+    const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const sec = String(s%60).padStart(2,'0');
+    return `${h}:${m}:${sec}`;
+  }
+
+  // ================= Elements =================
+  const farmMilkEls = document.querySelectorAll('.farm-milk');
+  const farmCoinEls = document.querySelectorAll('.farm-coin');
+  const storeMilkEls = document.querySelectorAll('.store-milk');
+  const storeCoinEls = document.querySelectorAll('.store-coin');
+  const walletMilkEls = document.querySelectorAll('.wallet-milk');
+  const walletCoinEls = document.querySelectorAll('.wallet-coin');
+  const friendsMilkEls = document.querySelectorAll('.friends-milk');
+  const friendsCoinEls = document.querySelectorAll('.friends-coin');
+  const tasksMilkEls = document.querySelectorAll('.tasks-milk');
+  const tasksCoinEls = document.querySelectorAll('.tasks-coin');
+  const prodEl = document.getElementById('prodValue');
+  const levelBadgeEl = document.getElementById('levelBadge');
+  const levelTextEl = document.getElementById('levelText');
+  const upgradeLevelEl = document.getElementById('upgradeLevel');
+  const upgradeCostEl = document.getElementById('upgradeCost');
+  const upgradeBtn = document.getElementById('upgradeBtn');
+  const flashMsgEl = document.getElementById('flashMsg');
+  const miningTimerEl = document.getElementById('miningTimer');
+  const miningBtn = document.getElementById('miningBtn');
+  const bonusBtn = document.getElementById('bonusBtn');
+
+  function renderStats() {
+    farmMilkEls.forEach(el => el.textContent = fmt(milk));
+    farmCoinEls.forEach(el => el.textContent = fmt(coins));
+    storeMilkEls.forEach(el => el.textContent = fmt(milk));
+    storeCoinEls.forEach(el => el.textContent = fmt(coins));
+    walletMilkEls.forEach(el => el.textContent = fmt(milk));
+    walletCoinEls.forEach(el => el.textContent = fmt(coins));
+    friendsMilkEls.forEach(el => el.textContent = fmt(milk));
+    friendsCoinEls.forEach(el => el.textContent = fmt(coins));
+    tasksMilkEls.forEach(el => el.textContent = fmt(milk));
+    tasksCoinEls.forEach(el => el.textContent = fmt(coins));
+    // re-clamp exchange input to available milk whenever milk changes
+    clampExchangeInput();
+    clampSellInput();
+  }
+
+  function renderLevel() {
+    prodEl.textContent = fmt(levelProduction[level]);
+    levelBadgeEl.textContent = level;
+    levelTextEl.textContent = `LV ${level}`;
+    upgradeLevelEl.textContent = `Level ${level}`;
+    if (level >= MAX_LEVEL) {
+      upgradeCostEl.textContent = 'Max Level';
+      upgradeBtn.classList.add('maxed');
+    } else {
+      upgradeCostEl.textContent = `Cost ${fmt(UPGRADE_COST)} Coin`;
+      upgradeBtn.classList.remove('maxed');
+    }
+  }
+
+  function showFlash(msg) {
+    flashMsgEl.textContent = msg;
+    setTimeout(() => { flashMsgEl.textContent = ''; }, 1800);
+  }
+
+  // ================= Mining =================
+  function renderMining() {
+    if (miningReady) {
+      miningTimerEl.textContent = '00:00:00';
+      miningBtn.textContent = 'Collect ' + fmt(levelProduction[level]) + ' Milk';
+      miningBtn.classList.add('ready');
+    } else {
+      miningTimerEl.textContent = fmtTime(miningSeconds);
+      miningBtn.textContent = 'Mining...';
+      miningBtn.classList.remove('ready');
+    }
+  }
+  miningBtn.addEventListener('click', () => {
+    if (!miningReady) return;
+    milk += levelProduction[level];
+    renderStats();
+    miningReady = false;
+    miningSeconds = MINING_DURATION;
+    renderMining();
+  });
+  setInterval(() => {
+    if (!miningReady) {
+      miningSeconds--;
+      if (miningSeconds <= 0) { miningSeconds = 0; miningReady = true; }
+      renderMining();
+    }
+  }, 1000);
+
+  // ================= Daily Bonus =================
+  function renderBonus() {
+    if (bonusReady) {
+      bonusBtn.textContent = 'Claim';
+      bonusBtn.classList.add('ready');
+    } else {
+      bonusBtn.textContent = fmtTime(bonusSeconds);
+      bonusBtn.classList.remove('ready');
+    }
+  }
+  bonusBtn.addEventListener('click', () => {
+    if (!bonusReady) return;
+    milk += 10000;
+    renderStats();
+    bonusReady = false;
+    bonusSeconds = BONUS_DURATION;
+    renderBonus();
+  });
+  setInterval(() => {
+    if (!bonusReady) {
+      bonusSeconds--;
+      if (bonusSeconds <= 0) { bonusSeconds = 0; bonusReady = true; }
+      renderBonus();
+    }
+  }, 1000);
+
+  // ================= Upgrade =================
+  upgradeBtn.addEventListener('click', () => {
+    if (level >= MAX_LEVEL) { showFlash('Max level reached'); return; }
+    if (coins < UPGRADE_COST) { showFlash('Not enough coin'); return; }
+    coins -= UPGRADE_COST;
+    level += 1;
+    renderStats();
+    renderLevel();
+    showFlash('Upgraded!');
+  });
+
+  // ================= Store: Exchange =================
+  const exchangeInput = document.getElementById('exchangeInput');
+  const allBtn = document.getElementById('allBtn');
+  const receiveValueEl = document.getElementById('receiveValue');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const storeFlashEl = document.getElementById('storeFlash');
+
+  function clampExchangeInput() {
+    let val = parseInt(exchangeInput.value, 10);
+    if (isNaN(val) || val < 0) val = 0;
+    if (val > milk) val = milk;
+    exchangeInput.value = val === 0 && exchangeInput.value === '' ? '' : val;
+    exchangeInput.max = milk;
+    updateReceive();
+  }
+
+  function updateReceive() {
+    let val = parseInt(exchangeInput.value, 10);
+    if (isNaN(val) || val < 0) val = 0;
+    const receive = Math.floor(val / EXCHANGE_RATE);
+    receiveValueEl.textContent = fmt(receive);
+  }
+
+  exchangeInput.addEventListener('input', () => {
+    let val = parseInt(exchangeInput.value, 10);
+    if (!isNaN(val) && val > milk) {
+      exchangeInput.value = milk;
+    }
+    if (!isNaN(val) && val < 0) {
+      exchangeInput.value = 0;
+    }
+    updateReceive();
+  });
+
+  allBtn.addEventListener('click', () => {
+    exchangeInput.value = milk;
+    updateReceive();
+  });
+
+  function showStoreFlash(msg, isError) {
+    storeFlashEl.textContent = msg;
+    storeFlashEl.classList.toggle('error', !!isError);
+    setTimeout(() => { storeFlashEl.textContent = ''; }, 2000);
+  }
+
+  confirmBtn.addEventListener('click', () => {
+    let val = parseInt(exchangeInput.value, 10);
+    if (isNaN(val) || val <= 0) {
+      showStoreFlash('Enter a milk amount to exchange', true);
+      return;
+    }
+    if (val > milk) {
+      showStoreFlash('You don\u2019t have enough milk', true);
+      return;
+    }
+    const receive = Math.floor(val / EXCHANGE_RATE);
+    if (receive <= 0) {
+      showStoreFlash(`Need at least ${EXCHANGE_RATE} milk for 1 coin`, true);
+      return;
+    }
+    milk -= val;
+    coins += receive;
+    renderStats();
+    exchangeInput.value = '';
+    updateReceive();
+    showStoreFlash(`Exchanged for ${fmt(receive)} coins!`, false);
+  });
+
+  // ================= Store: Gift Code =================
+  const giftInput = document.getElementById('giftInput');
+  const giftBtn = document.getElementById('giftBtn');
+  const giftFlashEl = document.getElementById('giftFlash');
+  const validCodes = { 'WELCOME': { milk: 5000 }, 'FARM100': { coin: 100 } };
+
+  giftBtn.addEventListener('click', () => {
+    const code = giftInput.value.trim().toUpperCase();
+    if (!code) {
+      giftFlashEl.textContent = 'Enter a code first';
+      giftFlashEl.classList.add('error');
+      setTimeout(() => giftFlashEl.textContent = '', 1800);
+      return;
+    }
+    const reward = validCodes[code];
+    if (!reward) {
+      giftFlashEl.textContent = 'Invalid or expired code';
+      giftFlashEl.classList.add('error');
+      setTimeout(() => giftFlashEl.textContent = '', 1800);
+      return;
+    }
+    if (reward.milk) milk += reward.milk;
+    if (reward.coin) coins += reward.coin;
+    renderStats();
+    delete validCodes[code];
+    giftFlashEl.classList.remove('error');
+    giftFlashEl.textContent = reward.milk ? `Claimed ${fmt(reward.milk)} Milk!` : `Claimed ${fmt(reward.coin)} Coins!`;
+    giftInput.value = '';
+    setTimeout(() => giftFlashEl.textContent = '', 2200);
+  });
+
+  // ================= Wallet: Sell Milk =================
+  const tonAddressInput = document.getElementById('tonAddressInput');
+  const sellInput = document.getElementById('sellInput');
+  const sellAllBtn = document.getElementById('sellAllBtn');
+  const gramValueEl = document.getElementById('gramValue');
+  const sellBtn = document.getElementById('sellBtn');
+  const sellFlashEl = document.getElementById('sellFlash');
+  const historyBox = document.getElementById('historyBox');
+
+  const MILK_PER_GRAM = 10000; // 100 milk = 0.01 GRAM
+  const MIN_MILK_SELL = 100;
+  let sellHistory = [];
+
+  function clampSellInput() {
+    if (!sellInput) return;
+    let val = parseInt(sellInput.value, 10);
+    if (isNaN(val) || val < 0) val = 0;
+    if (val > milk) val = milk;
+    sellInput.max = milk;
+    updateGram();
+  }
+
+  function calcGram(milkAmount) {
+    return Math.floor((milkAmount / MILK_PER_GRAM) * 100) / 100; // 2 decimal precision
+  }
+
+  function updateGram() {
+    let val = parseInt(sellInput.value, 10);
+    if (isNaN(val) || val < 0) val = 0;
+    gramValueEl.textContent = `${calcGram(val).toFixed(2)} GRAM`;
+  }
+
+  sellInput.addEventListener('input', () => {
+    let val = parseInt(sellInput.value, 10);
+    if (!isNaN(val) && val > milk) sellInput.value = milk;
+    if (!isNaN(val) && val < 0) sellInput.value = 0;
+    updateGram();
+  });
+
+  sellAllBtn.addEventListener('click', () => {
+    sellInput.value = milk;
+    updateGram();
+  });
+
+  function showSellFlash(msg, isError) {
+    sellFlashEl.textContent = msg;
+    sellFlashEl.classList.toggle('error', !!isError);
+    setTimeout(() => { sellFlashEl.textContent = ''; }, 2200);
+  }
+
+  function shortAddr(addr) {
+    if (addr.length <= 12) return addr;
+    return addr.slice(0, 6) + '...' + addr.slice(-4);
+  }
+
+  function renderHistory() {
+    if (sellHistory.length === 0) {
+      historyBox.innerHTML = '<div class="history-empty">No transactions yet.</div>';
+      return;
+    }
+    historyBox.innerHTML = sellHistory.map(tx => `
+      <div class="history-item">
+        <div class="hi-left">
+          <div class="hi-gram">${tx.gram.toFixed(2)} GRAM <span style="color:#A79E8C;font-weight:600;">(${fmt(tx.milk)} Milk)</span></div>
+          <div class="hi-sub">${shortAddr(tx.wallet)} · ${tx.time}</div>
+        </div>
+        <div class="hi-status">Completed</div>
+      </div>
+    `).join('');
+  }
+
+  sellBtn.addEventListener('click', () => {
+    const wallet = tonAddressInput.value.trim();
+    let val = parseInt(sellInput.value, 10);
+    if (isNaN(val)) val = 0;
+
+    if (!wallet) {
+      showSellFlash('Enter your TON wallet address', true);
+      return;
+    }
+    if (val < MIN_MILK_SELL) {
+      showSellFlash(`Minimum sell amount is ${fmt(MIN_MILK_SELL)} Milk`, true);
+      return;
+    }
+    if (val > milk) {
+      showSellFlash('You don\u2019t have enough milk', true);
+      return;
+    }
+    const gram = calcGram(val);
+    milk -= val;
+    renderStats();
+
+    const now = new Date();
+    const timeStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' +
+                    now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    sellHistory.unshift({ wallet, milk: val, gram, time: timeStr });
+    renderHistory();
+
+    sellInput.value = '';
+    updateGram();
+    showSellFlash(`Sold for ${gram.toFixed(2)} GRAM!`, false);
+  });
+
+  // ================= Friends: Invite Link =================
+  const inviteLinkTextEl = document.getElementById('inviteLinkText');
+  const copyLinkBtn = document.getElementById('copyLinkBtn');
+  const invitedCountEl = document.getElementById('invitedCount');
+  const inviteFlashEl = document.getElementById('inviteFlash');
+  invitedCountEl.textContent = '0';
+
+  // Generate a unique invite code per user/session so links never collide.
+  function generateInviteId() {
+    const rand = Math.floor(Math.random() * 900000000) + 100000000; // 9-digit random
+    const stamp = Date.now().toString(36).slice(-4);
+    return `${rand}${stamp}`;
+  }
+  const inviteId = generateInviteId();
+  const inviteLink = `https://t.me/GreenFarm_bot?start=${inviteId}`;
+  inviteLinkTextEl.textContent = inviteLink;
+
+  function showInviteFlash(msg, isError) {
+    inviteFlashEl.textContent = msg;
+    inviteFlashEl.classList.toggle('error', !!isError);
+    setTimeout(() => { inviteFlashEl.textContent = ''; }, 2000);
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.left = '-1000px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  copyLinkBtn.addEventListener('click', async () => {
+    let copied = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(inviteLink);
+        copied = true;
+      } catch (e) {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      copied = fallbackCopy(inviteLink);
+    }
+    if (copied) {
+      showInviteFlash('Link copied!', false);
+    } else {
+      showInviteFlash('Copy failed — please select and copy manually', true);
+    }
+  });
+
+  // ================= Tasks: Claim reward =================
+  const TASK_REWARD = 5000;
+  document.querySelectorAll('.task-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.classList.contains('claimed')) return;
+      const url = btn.dataset.url;
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      milk += TASK_REWARD;
+      renderStats();
+      btn.textContent = 'Claimed';
+      btn.classList.add('claimed');
+    });
+  });
+
+  // ================= Nav switching =================
+  const navItems = document.querySelectorAll('.nav-item');
+  const pageFarm = document.getElementById('page-farm');
+  const pageStore = document.getElementById('page-store');
+  const pageWallet = document.getElementById('page-wallet');
+  const pageFriends = document.getElementById('page-friends');
+  const pageTasks = document.getElementById('page-tasks');
+
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const target = item.dataset.page;
+      navItems.forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      pageFarm.classList.toggle('hidden', target !== 'farm');
+      pageStore.classList.toggle('hidden', target !== 'store');
+      pageWallet.classList.toggle('hidden', target !== 'wallet');
+      pageFriends.classList.toggle('hidden', target !== 'friends');
+      pageTasks.classList.toggle('hidden', target !== 'tasks');
+    });
+  });
+
+  // ================= Settings / Language modal =================
+  const settingsModal = document.getElementById('settingsModal');
+  const modalCloseBtn = document.getElementById('modalCloseBtn');
+  const langOptions = document.querySelectorAll('.lang-option');
+
+  document.querySelectorAll('.settings-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      settingsModal.classList.remove('hidden');
+    });
+  });
+  modalCloseBtn.addEventListener('click', () => {
+    settingsModal.classList.add('hidden');
+  });
+  settingsModal.addEventListener('click', (e) => {
+    if (e.target === settingsModal) settingsModal.classList.add('hidden');
+  });
+  langOptions.forEach(opt => {
+    opt.addEventListener('click', () => {
+      langOptions.forEach(o => o.classList.remove('active'));
+      opt.classList.add('active');
+      setLanguage(opt.dataset.lang);
+      settingsModal.classList.add('hidden');
+    });
+  });
+
+  function setLanguage(lang) {
+    document.querySelectorAll('.i18n').forEach(el => {
+      const text = el.dataset[lang];
+      if (text) el.textContent = text;
+    });
+  }
+
+  // ================= Keep focused inputs clear of the fixed bottom nav =================
+  const bottomNavEl = document.getElementById('bottomNav');
+  document.querySelectorAll('.app input').forEach(el => {
+    el.addEventListener('focus', () => {
+      bottomNavEl.style.display = 'none';
+      setTimeout(() => {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 250);
+    });
+    el.addEventListener('blur', () => {
+      bottomNavEl.style.display = 'flex';
+    });
+  });
+
+  // ================= Init =================
+  renderStats();
+  renderLevel();
+  renderMining();
+  renderBonus();
+  updateReceive();
+  updateGram();
+  renderHistory();
+</script>
+</body>
+</html>
