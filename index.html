@@ -310,6 +310,31 @@
   }
   .modal-close-btn:active { filter: brightness(0.96); }
 
+  /* ===== Reward toast ===== */
+  .reward-toast {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: linear-gradient(180deg, #58C15E 0%, #3E9E44 100%);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 12px 22px;
+    border-radius: 30px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+  }
+  .reward-toast.hidden { display: none; }
+  .reward-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
   /* ===== Exchange card ===== */
   .exchange-head { display: flex; align-items: center; gap: 10px; }
   .exchange-icon {
@@ -728,7 +753,7 @@
       <div class="invite-title">SHARE INVITE LINK</div>
 
       <div class="invite-link-row">
-        <div class="invite-link-text" id="inviteLinkText">https://t.me/GreenFarm_bot?start=...</div>
+        <div class="invite-link-text" id="inviteLinkText">https://t.me/Greenfarmtoearn_bot?start=...</div>
         <button class="copy-btn" id="copyLinkBtn">⧉</button>
       </div>
       <div class="store-flash" id="inviteFlash"></div>
@@ -742,8 +767,7 @@
 
       <div class="reward-box">
         <div class="reward-title">Reward for each invite:</div>
-        <div class="reward-line"><span class="ico">🥛</span> + 15,000 Milk</div>
-        <div class="reward-line"><span class="ico">🌾</span> + 500 Grass</div>
+        <div class="reward-line"><span class="ico">🥛</span> Earn 10% of your invited friend's Milk!</div>
       </div>
     </div>
 
@@ -857,6 +881,9 @@
     </div>
   </div>
 
+  <!-- ============ REWARD TOAST ============ -->
+  <div class="reward-toast hidden" id="rewardToast"></div>
+
 </div>
 
 <script>
@@ -871,10 +898,48 @@
   const MINING_DURATION = 3*3600;
   const BONUS_DURATION = 24*3600;
 
-  let miningSeconds = 2*3600 + 59*60 + 32;
-  let miningReady = false;
-  let bonusSeconds = 23*3600 + 59*60 + 38;
-  let bonusReady = false;
+  // Timer state is stored as absolute end-timestamps (ms) rather than a
+  // counting-down number, so progress survives closing/reopening the game.
+  let miningEndsAt = Date.now() + MINING_DURATION * 1000;
+  let bonusEndsAt = Date.now() + BONUS_DURATION * 1000;
+  let sellHistory = [];
+  let claimedTasks = {};
+  let inviteId = null;
+
+  function isMiningReady() { return Date.now() >= miningEndsAt; }
+  function isBonusReady() { return Date.now() >= bonusEndsAt; }
+
+  // ================= Persistence =================
+  const STATE_KEY = 'gf_state';
+
+  async function loadState() {
+    try {
+      const result = await window.storage.get(STATE_KEY, false);
+      if (result && result.value) {
+        const data = JSON.parse(result.value);
+        if (typeof data.milk === 'number') milk = data.milk;
+        if (typeof data.coins === 'number') coins = data.coins;
+        if (typeof data.level === 'number') level = data.level;
+        if (typeof data.miningEndsAt === 'number') miningEndsAt = data.miningEndsAt;
+        if (typeof data.bonusEndsAt === 'number') bonusEndsAt = data.bonusEndsAt;
+        if (Array.isArray(data.sellHistory)) sellHistory = data.sellHistory;
+        if (data.claimedTasks && typeof data.claimedTasks === 'object') claimedTasks = data.claimedTasks;
+        if (typeof data.inviteId === 'string') inviteId = data.inviteId;
+      }
+    } catch (e) {
+      // No saved state yet (first visit) or storage unavailable — continue with defaults.
+    }
+    if (!inviteId) inviteId = generateInviteId(); // unique per user, generated once and reused
+  }
+
+  async function saveState() {
+    const state = { milk, coins, level, miningEndsAt, bonusEndsAt, sellHistory, claimedTasks, inviteId };
+    try {
+      await window.storage.set(STATE_KEY, JSON.stringify(state), false);
+    } catch (e) {
+      // Save failed — game continues normally in-memory for this session.
+    }
+  }
 
   function fmt(n) { return Math.max(0, Math.floor(n)).toLocaleString('en-US'); }
   function fmtTime(s) {
@@ -941,59 +1006,65 @@
     setTimeout(() => { flashMsgEl.textContent = ''; }, 1800);
   }
 
+  // ================= Reward toast (shows the exact amount earned) =================
+  const rewardToastEl = document.getElementById('rewardToast');
+  let toastTimer = null;
+  function showRewardToast(amount, unit) {
+    clearTimeout(toastTimer);
+    rewardToastEl.textContent = `+${fmt(amount)} ${unit}`;
+    rewardToastEl.classList.remove('hidden');
+    void rewardToastEl.offsetWidth; // force reflow so the fade-in transition runs
+    rewardToastEl.classList.add('show');
+    toastTimer = setTimeout(() => {
+      rewardToastEl.classList.remove('show');
+      setTimeout(() => rewardToastEl.classList.add('hidden'), 260);
+    }, 1800);
+  }
+
   // ================= Mining =================
   function renderMining() {
-    if (miningReady) {
+    if (isMiningReady()) {
       miningTimerEl.textContent = '00:00:00';
       miningBtn.textContent = 'Collect ' + fmt(levelProduction[level]) + ' Milk';
       miningBtn.classList.add('ready');
     } else {
-      miningTimerEl.textContent = fmtTime(miningSeconds);
+      const remaining = Math.max(0, Math.ceil((miningEndsAt - Date.now()) / 1000));
+      miningTimerEl.textContent = fmtTime(remaining);
       miningBtn.textContent = 'Mining...';
       miningBtn.classList.remove('ready');
     }
   }
   miningBtn.addEventListener('click', () => {
-    if (!miningReady) return;
-    milk += levelProduction[level];
+    if (!isMiningReady()) return;
+    const earned = levelProduction[level];
+    milk += earned;
     renderStats();
-    miningReady = false;
-    miningSeconds = MINING_DURATION;
+    miningEndsAt = Date.now() + MINING_DURATION * 1000;
     renderMining();
+    showRewardToast(earned, 'Milk');
+    saveState();
   });
-  setInterval(() => {
-    if (!miningReady) {
-      miningSeconds--;
-      if (miningSeconds <= 0) { miningSeconds = 0; miningReady = true; }
-      renderMining();
-    }
-  }, 1000);
 
   // ================= Daily Bonus =================
   function renderBonus() {
-    if (bonusReady) {
+    if (isBonusReady()) {
       bonusBtn.textContent = 'Claim';
       bonusBtn.classList.add('ready');
     } else {
-      bonusBtn.textContent = fmtTime(bonusSeconds);
+      const remaining = Math.max(0, Math.ceil((bonusEndsAt - Date.now()) / 1000));
+      bonusBtn.textContent = fmtTime(remaining);
       bonusBtn.classList.remove('ready');
     }
   }
   bonusBtn.addEventListener('click', () => {
-    if (!bonusReady) return;
+    if (!isBonusReady()) return;
     milk += 10000;
     renderStats();
-    bonusReady = false;
-    bonusSeconds = BONUS_DURATION;
+    bonusEndsAt = Date.now() + BONUS_DURATION * 1000;
     renderBonus();
+    showRewardToast(10000, 'Milk');
+    saveState();
   });
-  setInterval(() => {
-    if (!bonusReady) {
-      bonusSeconds--;
-      if (bonusSeconds <= 0) { bonusSeconds = 0; bonusReady = true; }
-      renderBonus();
-    }
-  }, 1000);
 
   // ================= Upgrade =================
   upgradeBtn.addEventListener('click', () => {
@@ -1004,6 +1075,7 @@
     renderStats();
     renderLevel();
     showFlash('Upgraded!');
+    saveState();
   });
 
   // ================= Store: Exchange =================
@@ -1072,16 +1144,21 @@
     exchangeInput.value = '';
     updateReceive();
     showStoreFlash(`Exchanged for ${fmt(receive)} coins!`, false);
+    saveState();
   });
 
   // ================= Store: Gift Code =================
   const giftInput = document.getElementById('giftInput');
   const giftBtn = document.getElementById('giftBtn');
   const giftFlashEl = document.getElementById('giftFlash');
-  const validCodes = { 'WELCOME': { milk: 5000 }, 'FARM100': { coin: 100 } };
+  const validCodes = {
+    'F5172': { coin: 100 },
+    'U1568': { coin: 100 },
+    'U2040': { coin: 100 }
+  };
 
   giftBtn.addEventListener('click', () => {
-    const code = giftInput.value.trim().toUpperCase();
+    const code = giftInput.value.replace(/[\s\u200B-\u200D\uFEFF]/g, '').toUpperCase();
     if (!code) {
       giftFlashEl.textContent = 'Enter a code first';
       giftFlashEl.classList.add('error');
@@ -1103,6 +1180,18 @@
     giftFlashEl.textContent = reward.milk ? `Claimed ${fmt(reward.milk)} Milk!` : `Claimed ${fmt(reward.coin)} Coins!`;
     giftInput.value = '';
     setTimeout(() => giftFlashEl.textContent = '', 2200);
+    if (reward.milk) showRewardToast(reward.milk, 'Milk');
+    if (reward.coin) showRewardToast(reward.coin, 'Coin');
+    saveState();
+  });
+
+  // Mobile keyboards often show "Go"/"Done" instead of a way to tap the
+  // Claim button — pressing Enter in the field should submit the code too.
+  giftInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      giftBtn.click();
+    }
   });
 
   // ================= Wallet: Sell Milk =================
@@ -1116,7 +1205,34 @@
 
   const MILK_PER_GRAM = 10000; // 100 milk = 0.01 GRAM
   const MIN_MILK_SELL = 100;
-  let sellHistory = [];
+
+  // ===== Telegram bot notification (optional) =====
+  // Fill these in to have every withdrawal automatically posted to your bot/channel.
+  // 1) Message @BotFather on Telegram → /newbot → copy the token it gives you.
+  // 2) Add your bot to the channel/group (or DM it) you want alerts sent to,
+  //    then get that chat's numeric ID (e.g. via @userinfobot, or the
+  //    getUpdates API after sending it a message) and paste it below.
+  const TELEGRAM_BOT_TOKEN = '8952073892:AAHifRt_J0WqLHo5Mbti6KIJ1hxJNqa--zQ';
+  const TELEGRAM_CHAT_ID = '5677294498';
+
+  async function notifyTelegramBot(tx) {
+    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return; // not configured yet
+    const text =
+      `🐄 *New Milk Withdrawal*\n` +
+      `Amount: ${fmt(tx.milk)} Milk → ${tx.gram.toFixed(2)} GRAM\n` +
+      `Wallet: \`${tx.wallet}\`\n` +
+      `Time: ${tx.time}`;
+    try {
+      await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text, parse_mode: 'Markdown' })
+      });
+    } catch (e) {
+      // Notification failed (e.g. offline) — the sale itself still went through.
+      console.warn('Telegram notify failed:', e);
+    }
+  }
 
   function clampSellInput() {
     if (!sellInput) return;
@@ -1200,12 +1316,15 @@
     const now = new Date();
     const timeStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' +
                     now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    sellHistory.unshift({ wallet, milk: val, gram, time: timeStr });
+    const tx = { wallet, milk: val, gram, time: timeStr };
+    sellHistory.unshift(tx);
     renderHistory();
+    notifyTelegramBot(tx);
 
     sellInput.value = '';
     updateGram();
     showSellFlash(`Sold for ${gram.toFixed(2)} GRAM!`, false);
+    saveState();
   });
 
   // ================= Friends: Invite Link =================
@@ -1215,15 +1334,15 @@
   const inviteFlashEl = document.getElementById('inviteFlash');
   invitedCountEl.textContent = '0';
 
-  // Generate a unique invite code per user/session so links never collide.
+  // Generates a unique invite code (random + timestamp based) — created once
+  // per user on first visit and then persisted, so it never changes and two
+  // users never end up with the same link.
   function generateInviteId() {
     const rand = Math.floor(Math.random() * 900000000) + 100000000; // 9-digit random
     const stamp = Date.now().toString(36).slice(-4);
     return `${rand}${stamp}`;
   }
-  const inviteId = generateInviteId();
-  const inviteLink = `https://t.me/GreenFarm_bot?start=${inviteId}`;
-  inviteLinkTextEl.textContent = inviteLink;
+  function getInviteLink() { return `https://t.me/Greenfarmtoearn_bot?start=${inviteId}`; }
 
   function showInviteFlash(msg, isError) {
     inviteFlashEl.textContent = msg;
@@ -1247,17 +1366,18 @@
   }
 
   copyLinkBtn.addEventListener('click', async () => {
+    const link = getInviteLink();
     let copied = false;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
-        await navigator.clipboard.writeText(inviteLink);
+        await navigator.clipboard.writeText(link);
         copied = true;
       } catch (e) {
         copied = false;
       }
     }
     if (!copied) {
-      copied = fallbackCopy(inviteLink);
+      copied = fallbackCopy(link);
     }
     if (copied) {
       showInviteFlash('Link copied!', false);
@@ -1268,15 +1388,20 @@
 
   // ================= Tasks: Claim reward =================
   const TASK_REWARD = 5000;
-  document.querySelectorAll('.task-btn').forEach(btn => {
+  document.querySelectorAll('.task-row').forEach(row => {
+    const key = row.dataset.task;
+    const btn = row.querySelector('.task-btn');
     btn.addEventListener('click', () => {
-      if (btn.classList.contains('claimed')) return;
+      if (claimedTasks[key]) return;
       const url = btn.dataset.url;
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       milk += TASK_REWARD;
       renderStats();
+      claimedTasks[key] = true;
       btn.textContent = 'Claimed';
       btn.classList.add('claimed');
+      showRewardToast(TASK_REWARD, 'Milk');
+      saveState();
     });
   });
 
@@ -1348,13 +1473,37 @@
   });
 
   // ================= Init =================
-  renderStats();
-  renderLevel();
-  renderMining();
-  renderBonus();
-  updateReceive();
-  updateGram();
-  renderHistory();
+  (async () => {
+    await loadState();
+
+    renderStats();
+    renderLevel();
+    renderMining();
+    renderBonus();
+    updateReceive();
+    updateGram();
+    renderHistory();
+
+    inviteLinkTextEl.textContent = getInviteLink();
+
+    // Restore any tasks already claimed in a previous session.
+    document.querySelectorAll('.task-row').forEach(row => {
+      const key = row.dataset.task;
+      const btn = row.querySelector('.task-btn');
+      if (claimedTasks[key]) {
+        btn.textContent = 'Claimed';
+        btn.classList.add('claimed');
+      }
+    });
+
+    // Persist once so a first-time visitor's generated inviteId & timers are saved right away.
+    saveState();
+
+    // Timers only need to re-render each second — the underlying end-timestamps
+    // already reflect real elapsed time, including time spent away from the game.
+    setInterval(renderMining, 1000);
+    setInterval(renderBonus, 1000);
+  })();
 </script>
 </body>
 </html>
